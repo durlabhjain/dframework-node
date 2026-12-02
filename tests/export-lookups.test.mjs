@@ -74,6 +74,15 @@ test('a built-in type keeps its own formatting', async () => {
     assert.equal(row['Count'], 42);
 });
 
+test('a built-in type is never handed to a caller formatter, even when the built-in leaves it as is', async () => {
+    const row = await exportRow({
+        data: [{ Count: 'n/a' }],
+        exportColumns: { Count: { field: 'Count', headerName: 'Count', type: 'number', isParsable: false, width: 80 } },
+        valueFormatters: { number: () => 'hijacked' }
+    });
+    assert.equal(row['Count'], 'n/a');
+});
+
 test('a column type naming an inherited property resolves no formatter', async () => {
     for (const type of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
         const row = await exportRow({
