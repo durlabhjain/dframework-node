@@ -31,6 +31,17 @@ These rules supplement the root `AGENTS.md` for `lib/**`.
   dayjs and the formats in `lib/util.js` (`M-D-Y`, `M-D-Y HH:mm:ss`, and report
   date formats) for existing date behavior.
 
+## Request-derived names and paths
+
+- Treat route params, query strings and bodies as hostile. Scanners probe paths
+  like `/.git/config`, `/.env`, `..`, `%2e%2e`, `:` and `>`.
+- Before using a request value as a business object, file, query, table or
+  column name, check it against an allowlist pattern and the registry it should
+  come from. Never build a filesystem path or SQL identifier from it directly.
+- Unknown or invalid names return 404 with a fixed message (`error.status = 404`,
+  passed to `next`). Do not throw a plain `Error` (it becomes a 500 and is
+  logged as a server error) and do not echo the requested value back.
+
 ## Pagination contract
 
 - `BusinessBase.list()` is shared by MSSQL and MySQL. With `returnCount` and a
