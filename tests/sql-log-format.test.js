@@ -83,6 +83,7 @@ test('createQueryLogger logs formatted multiline SQL when threshold is exceeded'
     assert.strictEqual(calls[0][0].durationMs, 100);
     assert.strictEqual(calls[0][0].dialect, 'mssql');
     assert.match(calls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
+    assert.ok(!('query' in calls[0][0]));
     assert.match(calls[0][1], /SQL query duration 100ms/);
 });
 
@@ -202,6 +203,7 @@ test('slow-query and error log sites use formatted SQL output', async () => {
     assert.strictEqual(warnCalls[0][0].executionTimeMs, 900);
     assert.strictEqual(warnCalls[0][0].type, 'query');
     assert.match(warnCalls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
+    assert.ok(!('query' in warnCalls[0][0]));
     assert.match(warnCalls[0][1], /Query execution exceeded 500 milliseconds/);
 
     const expectedError = new Error('forced failure');
@@ -222,9 +224,12 @@ test('slow-query and error log sites use formatted SQL output', async () => {
     assert.strictEqual(errorCalls.length, 1);
     assert.strictEqual(errorCalls[0][0].err, expectedError);
     assert.strictEqual(errorCalls[0][0].type, 'query');
-    assert.strictEqual(errorCalls[0][0].query, query);
+    // query is not logged separately: formattedQuery already ends with it.
+    assert.ok(!('query' in errorCalls[0][0]));
+    assert.ok(errorCalls[0][0].formattedQuery.endsWith(query));
     assert.match(errorCalls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
-    assert.strictEqual(errorCalls[0][0].parameters.Id.value, 5);
+    // MSSQL parameters live only in formattedQuery's DECLARE lines.
+    assert.ok(!('parameters' in errorCalls[0][0]));
     assert.match(errorCalls[0][1], /SQL query failed/);
     assert.strictEqual(errorCalls[0][1], 'SQL query failed');
 });
@@ -272,7 +277,7 @@ test('formatSqlQueryForLog uses safe default lengths when MSSQL parameter length
     assert.match(formattedQuery, /DECLARE @Code CHAR\(2\) = 'AB'/);
 });
 
-test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
+test('MSSQL logs declare TVPs in formattedQuery and mysql keeps raw SQL plus parameters', () => {
     const tvp = new mssql.Table('dbo.IntList');
     tvp.columns.add('Value', mssql.Int, { nullable: false });
     tvp.rows.add(1);
@@ -290,11 +295,8 @@ test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
             Ids: { name: 'Ids', value: tvp }
         }
     })).then(() => {
-        assert.deepStrictEqual(durationCalls[0][0].parameters.Ids, {
-            type: '[dbo].[IntList]',
-            columns: ['Value'],
-            rowCount: 2
-        });
+        assert.ok(!('parameters' in durationCalls[0][0]));
+        assert.ok(durationCalls[0][0].formattedQuery.startsWith('DECLARE @Ids [dbo].[IntList]'));
 
         const warnCalls = [];
         const mysqlLogger = { warn: (...args) => warnCalls.push(args) };
@@ -314,6 +316,7 @@ test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
 
         assert.strictEqual(warnCalls[0][0].dialect, 'mysql');
         assert.strictEqual(warnCalls[0][0].formattedQuery, 'SELECT * FROM users WHERE id = :id');
+        assert.deepStrictEqual(warnCalls[0][0].parameters, { id: 5 });
         assert.ok(!warnCalls[0][1].includes('DECLARE @'));
     });
 });
@@ -328,6 +331,7 @@ test('summarizeParametersForLog uses descriptor name and JSON-safe scalar values
     return sql.runQuery({
         request: {
             _logger: log,
+            _sqlDialect: 'mysql',
             parameters: {
                 Alias: { name: 'ActualAlias', type: mssql.Int, value: 9 },
                 BigValue: { type: mssql.BigInt, value: 9007199254740993n },
