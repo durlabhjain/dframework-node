@@ -72,10 +72,11 @@ await userBusiness.load({ id: 1 });
 {
   "level": 50,
   "time": 1234567890,
-  "msg": "SQL Error",
+  "msg": "SQL query failed",
   "err": { "message": "..." },
-  "query": "SELECT * FROM Users WHERE UserId = @UserId",
-  "parameters": { "UserId": 123 }
+  "type": "query",
+  "formattedQuery": "DECLARE @UserId INT = 123\n\nSELECT * FROM Users WHERE UserId = @UserId",
+  "dialect": "mssql"
 }
 ```
 
@@ -85,14 +86,17 @@ await userBusiness.load({ id: 1 });
   "level": 50,
   "time": 1234567890,
   "reqId": "abc-123-def-456",
-  "msg": "SQL Error",
+  "msg": "SQL query failed",
   "err": { "message": "..." },
-  "query": "SELECT * FROM Users WHERE UserId = @UserId",
-  "parameters": { "UserId": 123 }
+  "type": "query",
+  "formattedQuery": "DECLARE @UserId INT = 123\n\nSELECT * FROM Users WHERE UserId = @UserId",
+  "dialect": "mssql"
 }
 ```
 
 Notice the `reqId` field - this makes it easy to correlate SQL errors with specific requests!
+
+Each entry carries the SQL once, as `formattedQuery`. For MSSQL it starts with `DECLARE` lines holding the parameter values, so it can be run as is. Other dialects log the raw SQL in `formattedQuery` plus a `parameters` object.
 
 ## Supported Scenarios
 

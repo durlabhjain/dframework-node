@@ -228,7 +228,8 @@ test('slow-query and error log sites use formatted SQL output', async () => {
     assert.ok(!('query' in errorCalls[0][0]));
     assert.ok(errorCalls[0][0].formattedQuery.endsWith(query));
     assert.match(errorCalls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
-    assert.strictEqual(errorCalls[0][0].parameters.Id.value, 5);
+    // MSSQL parameters live only in formattedQuery's DECLARE lines.
+    assert.ok(!('parameters' in errorCalls[0][0]));
     assert.match(errorCalls[0][1], /SQL query failed/);
     assert.strictEqual(errorCalls[0][1], 'SQL query failed');
 });
@@ -276,7 +277,7 @@ test('formatSqlQueryForLog uses safe default lengths when MSSQL parameter length
     assert.match(formattedQuery, /DECLARE @Code CHAR\(2\) = 'AB'/);
 });
 
-test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
+test('MSSQL logs declare TVPs in formattedQuery and mysql keeps raw SQL plus parameters', () => {
     const tvp = new mssql.Table('dbo.IntList');
     tvp.columns.add('Value', mssql.Int, { nullable: false });
     tvp.rows.add(1);
@@ -294,11 +295,8 @@ test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
             Ids: { name: 'Ids', value: tvp }
         }
     })).then(() => {
-        assert.deepStrictEqual(durationCalls[0][0].parameters.Ids, {
-            type: '[dbo].[IntList]',
-            columns: ['Value'],
-            rowCount: 2
-        });
+        assert.ok(!('parameters' in durationCalls[0][0]));
+        assert.ok(durationCalls[0][0].formattedQuery.startsWith('DECLARE @Ids [dbo].[IntList]'));
 
         const warnCalls = [];
         const mysqlLogger = { warn: (...args) => warnCalls.push(args) };
@@ -318,6 +316,7 @@ test('structured logs summarize TVPs and keep mysql slow-query SQL raw', () => {
 
         assert.strictEqual(warnCalls[0][0].dialect, 'mysql');
         assert.strictEqual(warnCalls[0][0].formattedQuery, 'SELECT * FROM users WHERE id = :id');
+        assert.deepStrictEqual(warnCalls[0][0].parameters, { id: 5 });
         assert.ok(!warnCalls[0][1].includes('DECLARE @'));
     });
 });
@@ -332,6 +331,7 @@ test('summarizeParametersForLog uses descriptor name and JSON-safe scalar values
     return sql.runQuery({
         request: {
             _logger: log,
+            _sqlDialect: 'mysql',
             parameters: {
                 Alias: { name: 'ActualAlias', type: mssql.Int, value: 9 },
                 BigValue: { type: mssql.BigInt, value: 9007199254740993n },
