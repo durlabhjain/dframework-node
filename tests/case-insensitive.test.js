@@ -503,3 +503,106 @@ test("setConfig does not override caseInsensitiveOrderBy when not provided", asy
     await sql.setConfig({});
     assert.equal(sql.caseInsensitiveOrderBy, true);
 });
+
+// ---------------------------------------------------------------------------
+// applyCaseInsensitive — 'regexp-i' mode (StarRocks multi-byte safe)
+// ---------------------------------------------------------------------------
+
+test("applyCaseInsensitive 'regexp-i': ASCII value keeps the UPPER() + LIKE form", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: '%john%', operator: 'LIKE' });
+    assert.equal(result.fieldName, 'UPPER(Product)');
+    assert.equal(result.value, '%JOHN%');
+    assert.equal(result.operator, 'LIKE');
+    assert.equal(result.statementTemplate, undefined);
+});
+
+test("applyCaseInsensitive 'regexp-i': non-ASCII LIKE switches to REGEXP with wildcards translated", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: '%ΦΙΑΛΗ%', operator: 'LIKE' });
+    assert.equal(result.statementTemplate, 'Product REGEXP {param}');
+    assert.equal(result.value, '(?is).*ΦΙΑΛΗ.*');
+});
+
+test("applyCaseInsensitive 'regexp-i': non-ASCII value is never case folded in JS", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: '%роса%', operator: 'LIKE' });
+    assert.equal(result.value, '(?is).*роса.*');
+});
+
+test("applyCaseInsensitive 'regexp-i': non-ASCII '=' anchors the pattern", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: 'Роса 1.5 л', operator: '=' });
+    assert.equal(result.statementTemplate, 'Product REGEXP {param}');
+    assert.equal(result.value, '(?is)^Роса 1\\.5 л$');
+});
+
+test("applyCaseInsensitive 'regexp-i': 'NOT LIKE' and '!=' negate the match", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const notLike = sql.applyCaseInsensitive({ fieldName: 'Product', value: '%ΦΙΑΛΗ%', operator: 'NOT LIKE' });
+    assert.equal(notLike.statementTemplate, 'Product NOT REGEXP {param}');
+    assert.equal(notLike.value, '(?is).*ΦΙΑΛΗ.*');
+    const notEqual = sql.applyCaseInsensitive({ fieldName: 'Product', value: 'ΦΙΑΛΗ', operator: '!=' });
+    assert.equal(notEqual.statementTemplate, 'Product NOT REGEXP {param}');
+    assert.equal(notEqual.value, '(?is)^ΦΙΑΛΗ$');
+});
+
+test("applyCaseInsensitive 'regexp-i': regex metacharacters in the value are escaped", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: '%ΦΙΑΛΗ (1.5) [a]+\\%', operator: 'LIKE' });
+    assert.equal(result.value, '(?is).*ΦΙΑΛΗ \\(1\\.5\\) \\[a\\]\\+\\\\.*');
+});
+
+test("applyCaseInsensitive 'regexp-i': LIKE single-character wildcard becomes a dot", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: 'ΦΙΑΛ_', operator: 'LIKE' });
+    assert.equal(result.value, '(?is)ΦΙΑΛ.');
+});
+
+test("applyCaseInsensitive 'regexp-i': operators a regex cannot express stay on UPPER()", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: 'Ρoσα', operator: '>' });
+    assert.equal(result.fieldName, 'UPPER(Product)');
+    assert.equal(result.value, 'Ρoσα'.replace(/[a-z]/g, c => c.toUpperCase()));
+    assert.equal(result.statementTemplate, undefined);
+});
+
+test("applyCaseInsensitive 'regexp-i': array values fold ASCII only for IN lists", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Product', value: ['alpha', 'Роса', 7], operator: 'IN' });
+    assert.equal(result.fieldName, 'UPPER(Product)');
+    assert.deepEqual(result.value, ['ALPHA', 'Роса', 7]);
+});
+
+test("applyCaseInsensitive 'regexp-i': numeric value is left untouched", () => {
+    const sql = makeSql({ caseInsensitiveMode: 'regexp-i', dataTypes: new Sql().dataTypes });
+    const result = sql.applyCaseInsensitive({ fieldName: 'Count', value: 5, operator: '>' });
+    assert.equal(result.fieldName, 'Count');
+    assert.equal(result.value, 5);
+});
+
+test("addParameters with 'regexp-i' mode: builds a bound REGEXP condition for non-ASCII filters", () => {
+    const sql = makeSql({ forceCaseInsensitive: true, caseInsensitiveMode: 'regexp-i' });
+    const request = createMockRequest();
+    const query = sql.addParameters({
+        query: 'SELECT 1',
+        request,
+        parameters: { Product: { value: '%ΦΙΑΛΗ%', operator: 'LIKE' } },
+        forWhere: true
+    });
+    assert.match(query, /WHERE Product REGEXP @Product/);
+    assert.equal(request.parameters['Product'].value, '(?is).*ΦΙΑΛΗ.*');
+});
+
+test("addParameters with 'regexp-i' mode: ASCII filters keep UPPER() + LIKE", () => {
+    const sql = makeSql({ forceCaseInsensitive: true, caseInsensitiveMode: 'regexp-i' });
+    const request = createMockRequest();
+    const query = sql.addParameters({
+        query: 'SELECT 1',
+        request,
+        parameters: { Product: { value: '%john%', operator: 'LIKE' } },
+        forWhere: true
+    });
+    assert.match(query, /WHERE UPPER\(Product\) LIKE @Product/);
+    assert.equal(request.parameters['Product'].value, '%JOHN%');
+});
