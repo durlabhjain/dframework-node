@@ -67,6 +67,13 @@ const errorRecord = toRecord({ ...sampleLog, query: 'SELECT * FROM users', err: 
 test('appends top-level query to stack trace', errorRecord.stack_trace === 'Error: boom\n    at foo\r\nquery: SELECT * FROM users');
 test('params and body stay out of the stack trace', !errorRecord.stack_trace.includes('active'));
 
+const extraRecord = toRecord({ ...sampleLog, Role: 'Admin, Sales', responseTime: 12, pid: 99, res: { statusCode: 500 }, Empty: '', application_name: 'spoof' }, context);
+test('passes extra fields through in lower case', extraRecord.role === 'Admin, Sales' && extraRecord.responsetime === 12);
+test('skips pino internals pid and res', !('pid' in extraRecord) && !('res' in extraRecord));
+test('drops empty extra fields', !('empty' in extraRecord));
+test('standard fields win over extra fields', extraRecord.application_name === 'dframework');
+test('known fields are not duplicated as extras', !('username' in extraRecord) && !('msg' in extraRecord) && !('req' in extraRecord));
+
 const customLevels = { slow: 35 };
 test('custom level maps to its configured severity name', toRecord({ ...sampleLog, level: 35 }, { ...context, severities: severityByLevel(customLevels) }).severity === 'Slow');
 test('unrecognized level defaults severity to Error', toRecord({ ...sampleLog, level: 999 }, context).severity === 'Error');
