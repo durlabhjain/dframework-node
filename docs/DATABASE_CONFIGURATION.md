@@ -460,7 +460,7 @@ DFramework supports configurable case-insensitive WHERE conditions and ORDER BY 
 | Option | Default | Description |
 |---|---|---|
 | `forceCaseInsensitive` | `false` | Master switch — must be `true` to enable any transformation |
-| `caseInsensitiveMode` | `'upper'` | `'upper'` · `'ilike'` · `'ilike-fn'` · custom function |
+| `caseInsensitiveMode` | `'upper'` | `'upper'` · `'ilike'` · `'ilike-fn'` · `'regexp-i'` (StarRocks) · custom function |
 | `caseInsensitiveOrderBy` | `false` | `false` · `true`/`'upper'` · custom function |
 | `shadowColumns` | `null` | Map column → pre-computed sort column |
 

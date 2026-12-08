@@ -171,6 +171,37 @@ await mysql.setConfig({
 
 > **Note:** StarRocks' `ILIKE(haystack, pattern)` supports `%` and `_` wildcard characters — the same patterns used by `LIKE`.
 
+### Mode: `'regexp-i'` (StarRocks, multi-byte safe)
+
+StarRocks folds only ASCII in `UPPER()`/`LOWER()` over a column, and its `ILIKE()` never
+matches a pattern holding multi-byte text, so both `'upper'` and `'ilike-fn'` silently drop
+rows for non-English filter values. This mode keeps the `UPPER()` form for ASCII values and
+switches to `REGEXP` with an `(?is)` prefix — the only StarRocks construct that folds case
+for non-ASCII text — when the value holds multi-byte characters. Set it on StarRocks
+connections only; the mysql adapter keeps the `'upper'` default for MySQL/MariaDB, whose
+`UPPER()` is collation-aware.
+
+```js
+await mysql.setConfig({
+    // ...StarRocks connection params...
+    forceCaseInsensitive: true,
+    caseInsensitiveMode: 'regexp-i',
+});
+```
+
+| Filter type | Input | Generated SQL |
+|---|---|---|
+| contains (ASCII) | `john` | `UPPER(Name) LIKE :Name` (value: `%JOHN%`) |
+| equals (ASCII) | `John` | `UPPER(Name) = :Name` (value: `JOHN`) |
+| contains (non-ASCII) | `φιαλη` | `Name REGEXP :Name` (value: `(?is).*φιαλη.*`) |
+| equals (non-ASCII) | `Роса` | `Name REGEXP :Name` (value: `(?is)^Роса$`) |
+| not contains (non-ASCII) | `φιαλη` | `Name NOT REGEXP :Name` (value: `(?is).*φιαλη.*`) |
+| IN list | `['a','Роса']` | `UPPER(Name) IN (...)` (ASCII-only folding) |
+| numeric / date | n/a | unchanged |
+
+Regex metacharacters in the filter value are escaped, and LIKE wildcards are translated
+(`%` → `.*`, `_` → `.`), so matching semantics stay the same as `LIKE`.
+
 ### Mode: Custom function
 
 For full control over any database dialect, provide a function. The function receives an options object and must return either `{ fieldName, value, operator }` or `{ statementTemplate, value }`.
