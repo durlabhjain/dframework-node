@@ -63,8 +63,8 @@ test('a null request body is dropped rather than stringified', !('body' in empty
 const emptyRequestRecord = toRecord({ ...sampleLog, req: { url: '/users', query: {}, params: {} } }, context);
 test('empty query string and form are dropped', !('query_string' in emptyRequestRecord) && !('form' in emptyRequestRecord));
 
-const errorRecord = toRecord({ ...sampleLog, query: 'SELECT * FROM users', err: { stack: 'Error: boom\n    at foo' } }, context);
-test('appends top-level query to stack trace', errorRecord.stack_trace === 'Error: boom\n    at foo\r\nquery: SELECT * FROM users');
+const errorRecord = toRecord({ ...sampleLog, formattedQuery: 'SELECT * FROM users', err: { stack: 'Error: boom\n    at foo' } }, context);
+test('appends top-level formattedQuery to stack trace', errorRecord.stack_trace === 'Error: boom\n    at foo\r\nquery: SELECT * FROM users');
 test('params and body stay out of the stack trace', !errorRecord.stack_trace.includes('active'));
 
 const customLevels = { slow: 35 };

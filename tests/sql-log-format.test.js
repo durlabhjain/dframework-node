@@ -83,6 +83,7 @@ test('createQueryLogger logs formatted multiline SQL when threshold is exceeded'
     assert.strictEqual(calls[0][0].durationMs, 100);
     assert.strictEqual(calls[0][0].dialect, 'mssql');
     assert.match(calls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
+    assert.ok(!('query' in calls[0][0]));
     assert.match(calls[0][1], /SQL query duration 100ms/);
 });
 
@@ -202,6 +203,7 @@ test('slow-query and error log sites use formatted SQL output', async () => {
     assert.strictEqual(warnCalls[0][0].executionTimeMs, 900);
     assert.strictEqual(warnCalls[0][0].type, 'query');
     assert.match(warnCalls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
+    assert.ok(!('query' in warnCalls[0][0]));
     assert.match(warnCalls[0][1], /Query execution exceeded 500 milliseconds/);
 
     const expectedError = new Error('forced failure');
@@ -222,7 +224,9 @@ test('slow-query and error log sites use formatted SQL output', async () => {
     assert.strictEqual(errorCalls.length, 1);
     assert.strictEqual(errorCalls[0][0].err, expectedError);
     assert.strictEqual(errorCalls[0][0].type, 'query');
-    assert.strictEqual(errorCalls[0][0].query, query);
+    // query is not logged separately: formattedQuery already ends with it.
+    assert.ok(!('query' in errorCalls[0][0]));
+    assert.ok(errorCalls[0][0].formattedQuery.endsWith(query));
     assert.match(errorCalls[0][0].formattedQuery, /DECLARE @Id INT = 5/);
     assert.strictEqual(errorCalls[0][0].parameters.Id.value, 5);
     assert.match(errorCalls[0][1], /SQL query failed/);
