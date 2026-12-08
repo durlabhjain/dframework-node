@@ -65,6 +65,7 @@ test('empty query string and form are dropped', !('query_string' in emptyRequest
 
 const errorRecord = toRecord({ ...sampleLog, formattedQuery: 'SELECT * FROM users', err: { stack: 'Error: boom\n    at foo' } }, context);
 test('appends top-level formattedQuery to stack trace', errorRecord.stack_trace === 'Error: boom\n    at foo\r\nquery: SELECT * FROM users');
+test('formattedQuery is not also passed through as an extra field', !('formattedquery' in errorRecord));
 test('params and body stay out of the stack trace', !errorRecord.stack_trace.includes('active'));
 
 const extraRecord = toRecord({ ...sampleLog, Role: 'Admin, Sales', responseTime: 12, pid: 99, res: { statusCode: 500 }, Empty: '', application_name: 'spoof' }, context);
