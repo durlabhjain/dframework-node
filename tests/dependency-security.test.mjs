@@ -4,7 +4,9 @@ import ExcelJS from 'exceljs';
 import responseTransformer from '../lib/middleware/response-transformer.mjs';
 import { CryptoProvider } from '@azure/msal-node';
 
-test('MSAL keeps generating GUIDs with the patched CommonJS-compatible UUID package', () => {
+// package.json resolves uuid for exceljs and @azure/msal-node: both request uuid ^8, which is vulnerable.
+
+test('MSAL keeps generating GUIDs with the patched UUID package', () => {
     assert.match(new CryptoProvider().createNewGuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 });
 

@@ -11,7 +11,7 @@ See [Contributing](docs/CONTRIBUTING.md) for instruction synchronization and the
 workflow foundation. Validate the projects touched by a change; this library
 does not require a compile step or downstream application builds.
 
-Use Yarn 4.18.1, pinned in `package.json`, with the committed `yarn.lock`.
+Use the Yarn version pinned in `package.json`, with the committed `yarn.lock`.
 Install with `yarn install --immutable`. For an intentional
 dependency update, use `yarn install` with `.yarnrc.yml` keeping dependency scripts disabled and commit the manifest and
 lock together. Keep one installer's lockfile; runtime peers are also installed as
