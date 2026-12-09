@@ -42,7 +42,8 @@
     "./enums": "./lib/enums.mjs",
     "./config": "./lib/config.mjs",
     "./vault": "./lib/vault.mjs",
-    "./logging": "./lib/logging.mjs"
+    "./logging": "./lib/logging.mjs",
+    "./log-context": "./lib/log-context.mjs"
   },
   "peerDependencies": {
     "@azure/identity": "^4.13.0",

@@ -143,8 +143,9 @@ Promise.all([
     import('../lib/list-parameters.js'),
     import('../lib/reports.mjs'),
     import('../lib/business/query-base.mjs'),
-    import('../lib/enums.mjs')
-]).then(([sql, mysql, sqlHelper, listParams, reportsModule, queryBase, enumsModule]) => {
+    import('../lib/enums.mjs'),
+    import('../lib/log-context.mjs')
+]).then(([sql, mysql, sqlHelper, listParams, reportsModule, queryBase, enumsModule, logContext]) => {
     test('Subpath ./lib/sql.js works', typeof sql.default === 'function');
     test('Subpath ./lib/mysql.js works', typeof mysql.default === 'function');
     test('Subpath ./lib/business/sql-helper.mjs works', typeof sqlHelper.default === 'function');
@@ -154,6 +155,7 @@ Promise.all([
     test('Subpath ./lib/reports.mjs exports render', typeof reportsModule.render === 'function');
     test('Subpath ./lib/business/query-base.mjs works', typeof queryBase.default === 'function');
     test('Subpath ./lib/enums.mjs works', typeof enumsModule.default === 'object');
+    test('Subpath ./lib/log-context.mjs exports runWithLogContext', typeof logContext.runWithLogContext === 'function');
     
     console.log('\n' + '='.repeat(60));
     console.log('SUMMARY');

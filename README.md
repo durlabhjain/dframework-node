@@ -523,7 +523,7 @@ The framework uses [Pino](https://getpino.io/) v10+ for high-performance, asynch
 - `stdout` (boolean): Enable/disable console output (default: true)
 - `logLevel` (string): Minimum log level ('trace', 'debug', 'info', 'warn', 'error', 'fatal')
 - `logFolder` (string): Directory for log files (default: './logs')
-- `mixin` (function): Function to add custom properties to all log entries
+- `mixin` (function): Function to add custom properties to all log entries. Fields from `runWithLogContext` (below) are added after it
 - `httpConfig` (object): HTTP endpoint configuration for remote logging
 - `postLevel` (string): Minimum level for HTTP transport (default: 'error')
 - `ignoreFields` (string[]): field paths dropped from every destination, in Pino redaction syntax (`a.b`, `a.*`, `a[0]`), e.g. `["formattedQuery", "err.originalError.stack"]`
@@ -559,6 +559,21 @@ This configuration is incompatible with the old `provider`/`bodyType` options, f
 - `machine_name`, `system_path`, `remote_host`, `raw_url`, `absolute_url`, `url_referrer`, `browser`, `user`: host and request context
 - Any other field on the log line (e.g. pino-http `customProps` such as `Role`, or `responseTime`) is passed through with its key in lower case (`role`, `responsetime`); `pid` and `res` are skipped, and the fields above win on a name clash. Secret values are already masked (see `sensitiveKeys`); drop whole fields with `ignoreFields`.
 - Empty, `null` and `undefined` values are dropped before sending, so they are not indexed as noise
+
+**Request log context:**
+
+pino-http `customProps` only reach `req.log`. To put request fields such as the user and role on every line the framework `logger` writes while handling a request (module loggers, SQL adapter logs, the request completion line), run the rest of the request inside `runWithLogContext` after authentication:
+
+```javascript
+import { runWithLogContext } from '@durlabh/dframework/log-context';
+
+app.use((req, res, next) => runWithLogContext({
+    Username: req.user?.tags?.Username,
+    Role: Object.keys(req.user?.roles || {}).join(', '),
+}, next));
+```
+
+Empty values are skipped, fields passed to a log call win, and lines logged outside a request are unchanged. They reach both the OTLP and `httpConfig` destinations as ordinary fields. Don't also bind the same names with `customProps`, or the line carries the key twice.
 
 **prettyPrint:**
 - `translateTime` (string): Time format for console output
