@@ -88,6 +88,8 @@ test('createQueryLogger logs formatted multiline SQL when threshold is exceeded'
 });
 
 test('createQueryLogger never lets logging failures affect the caller', async () => {
+    // No log function for an unknown level: the logger must return quietly.
+    const invalidLogLevelLogger = createQueryLogger({ queryLogThreshold: 1, timeoutLogLevel: 'notALevel', logger: {} });
     await assert.doesNotReject(invalidLogLevelLogger({
         query: 'SELECT 1',
         start: 0,
@@ -245,7 +247,7 @@ test('formatSqlQueryForLog safely handles bigint and unserializable values', () 
         }
     });
     assert.match(query, /DECLARE @Big BIGINT = 9007199254740993/);
-    assert.match(query, /DECLARE @Circular NVARCHAR\(MAX\) = '\[Unserializable:/);
+    assert.match(query, /DECLARE @Circular NVARCHAR\(MAX\) = N'\[Unserializable:/);
 });
 
 test('createQueryLogger preserves raw SQL formatting for mysql dialect', async () => {
