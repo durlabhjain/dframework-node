@@ -45,6 +45,5 @@ drivers; they do not demonstrate live database integration.
 
 ## Known baseline failures
 
-Previously reproduced on unchanged `main` at `d864e45`: standalone
-`where-type.test.js` has a type-inference expectation failure. Reproduce these on the relevant base
-before attributing failures to new changes; report failures, do not hide them.
+None known. Reproduce any failure on the relevant base before attributing it to
+new changes; report failures, do not hide them.
