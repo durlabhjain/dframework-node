@@ -569,11 +569,11 @@ import { runWithLogContext } from '@durlabh/dframework/log-context';
 
 app.use((req, res, next) => runWithLogContext({
     Username: req.user?.tags?.Username,
-    Role: Object.keys(req.user?.roles || {}).join(', '),
+    Role: Object.keys(req.user?.roles || {}).join(', ') || undefined,
 }, next));
 ```
 
-Empty values are skipped, fields passed to a log call win, and lines logged outside a request are unchanged. They reach both the OTLP and `httpConfig` destinations as ordinary fields. Don't also bind the same names with `customProps`, or the line carries the key twice.
+Undefined values are left off, fields passed to a log call win, and lines logged outside a request are unchanged. Don't also bind the same names with `customProps`, or the line carries the key twice.
 
 **prettyPrint:**
 - `translateTime` (string): Time format for console output

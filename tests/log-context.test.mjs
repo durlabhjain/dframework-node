@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import pino from 'pino';
-import { runWithLogContext, getLogContext, createLogContextMixin } from '../lib/log-context.mjs';
+import { runWithLogContext, createLogContextMixin } from '../lib/log-context.mjs';
 import createHttpLogger from '../lib/middleware/http-logger.mjs';
 
 // A module-level logger, like an app's shared logger that never sees the request.
@@ -27,13 +27,13 @@ test('adds the context fields to lines logged inside it, including after awaits'
     ]);
 });
 
-test('skips empty values and keeps fields passed to the log call', () => {
+test('leaves undefined fields off and keeps fields passed to the log call', () => {
     const { logger, lines } = capture();
-    runWithLogContext({ Username: 'bob', Role: '', Market: null, Scope: undefined }, () => {
+    runWithLogContext({ Username: 'bob', Role: undefined }, () => {
         logger.error({ Username: 'explicit' }, 'call wins');
     });
     assert.equal(lines[0].Username, 'explicit');
-    assert.ok(!('Role' in lines[0]) && !('Market' in lines[0]) && !('Scope' in lines[0]));
+    assert.ok(!('Role' in lines[0]));
 });
 
 test('combines with a configured mixin and leaves no context outside a run', () => {
@@ -44,7 +44,6 @@ test('combines with a configured mixin and leaves no context outside a run', () 
     assert.equal(lines[0].Role, 'Admin');
     assert.equal(lines[1].app, 'playbook');
     assert.ok(!('Role' in lines[1]));
-    assert.equal(getLogContext(), undefined);
 });
 
 test('the http-logger completion line gets the context of the request it ran in', async () => {
