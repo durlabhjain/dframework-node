@@ -111,8 +111,8 @@ console.log('\nTest 6: Explicit sqlType is not overridden by type="date"');
     test('Parameter type is VarChar (explicit sqlType)', request.parameters['createdDate'].type === sql.dataTypes.string, JSON.stringify(request.parameters));
 }
 
-// Test 7: Without type, sqlType is NOT inferred
-console.log('\nTest 7: Without type, sqlType is not inferred automatically');
+// Test 7: Without type, a date string gets the default inferred sqlType, not DateTime2
+console.log('\nTest 7: Without type, a date string is not bound as DateTime2');
 {
     const sql = new Sql();
     const request = createMockRequest();
@@ -122,8 +122,11 @@ console.log('\nTest 7: Without type, sqlType is not inferred automatically');
         parameters: { createdDate: { value: '2024-01-15' } },
         forWhere: true
     });
-    // Should use input(name, value) form (no type in stored params)
-    test('Parameter has no explicit sqlType', request.parameters['createdDate'].type === undefined, JSON.stringify(request.parameters));
+    // Since #181 every value gets a default type (here VarChar(10)); only type="date" makes it DateTime2.
+    const { type } = request.parameters['createdDate'];
+    const expected = sql.inferDefaultSqlType('2024-01-15');
+    test('Parameter uses the default inferred sqlType', type !== sql.dataTypes.date
+        && type?.type === expected.type && type?.length === expected.length, JSON.stringify(request.parameters));
 }
 
 // Test 8: With forceCaseInsensitive=false, date type behaves normally (no UPPER either way)
