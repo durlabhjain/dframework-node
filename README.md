@@ -527,6 +527,7 @@ The framework uses [Pino](https://getpino.io/) v10+ for high-performance, asynch
 - `httpConfig` (object): HTTP endpoint configuration for remote logging
 - `postLevel` (string): Minimum level for HTTP transport (default: 'error')
 - `ignoreFields` (string[]): field paths dropped from every destination, in Pino redaction syntax (`a.b`, `a.*`, `a[0]`), e.g. `["formattedQuery", "err.originalError.stack"]`
+- `sensitiveKeys` (string[]): extra words added to the built-in list (`password`, `pwd`, `token`, `secret`, `apikey`, `api_key`, `authorization`, `cookie`). Any SQL parameter, TVP column, request query/params/body key or raw query-string key whose name contains one of them (case-insensitive) is logged as `***`. Helpers are exported from `@durlabh/dframework/logging`.
 
 **httpConfig (remote logging):**
 
@@ -556,7 +557,7 @@ This configuration is incompatible with the old `provider`/`bodyType` options, f
 - `stack_trace`: the error's stack (or message) plus a top-level `query` field when present (e.g. a SQL query logged alongside the error) — request params/body are **not** merged in here
 - `query_string`, `form`, `body`: the HTTP request's query string (`req.query`), route params (`req.params`), and body (`req.body`), kept as separate fields; `body` is JSON-stringified
 - `machine_name`, `system_path`, `remote_host`, `raw_url`, `absolute_url`, `url_referrer`, `browser`, `user`: host and request context
-- Any other field on the log line (e.g. pino-http `customProps` such as `Role`, or `responseTime`) is passed through with its key in lower case (`role`, `responsetime`); `pid` and `res` are skipped, and the fields above win on a name clash. Redact sensitive fields with `ignoreFields`.
+- Any other field on the log line (e.g. pino-http `customProps` such as `Role`, or `responseTime`) is passed through with its key in lower case (`role`, `responsetime`); `pid` and `res` are skipped, and the fields above win on a name clash. Secret values are already masked (see `sensitiveKeys`); drop whole fields with `ignoreFields`.
 - Empty, `null` and `undefined` values are dropped before sending, so they are not indexed as noise
 
 **prettyPrint:**

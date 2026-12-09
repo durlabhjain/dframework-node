@@ -89,6 +89,12 @@ ingest function running `del(.dropped_attributes_count)`.
 the OTLP export, the local files and the console alike. An invalid path fails logger
 creation and names itself rather than silently keeping the field.
 
+Secret values are masked as `***` before they are logged: SQL parameters and TVP
+columns (in `formattedQuery` and `parameters`) and request `query`, `params`, `body`
+and raw `queryString`. A key is secret when its name contains `password`, `pwd`,
+`token`, `secret`, `apikey`, `api_key`, `authorization` or `cookie`
+(case-insensitive). Add words with `logging.otherConfig.sensitiveKeys`.
+
 ## SQL errors
 
 The SQL adapters log a failed query with its query and parameters and return
