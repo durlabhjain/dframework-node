@@ -26,7 +26,7 @@ generated. Scoped guidance lives in `lib/AGENTS.md` and `tests/AGENTS.md`.
 
 ## Toolchain and dependencies
 
-- Use CI's Node 24.21.0 and Yarn 4.18.1 (pinned in `package.json`). Install with
+- Use the Node and Yarn versions pinned in `package.json` and CI. Install with
   `yarn install --immutable`; commit `yarn.lock` and keep one installer's lockfile.
 - Intentional dependency updates use `yarn install`; commit the manifest and
   lock together. Keep dependency scripts disabled in `.yarnrc.yml`, its age gate
