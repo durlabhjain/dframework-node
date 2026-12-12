@@ -47,12 +47,12 @@
   },
   "peerDependencies": {
     "@azure/identity": "^4.13.0",
-    "@azure/msal-node": "^3.8.4",
+    "@azure/msal-node": "^3.8.4 || ^7.2.4",
     "@azure/storage-blob": "^12.29.1",
     "dayjs": "^1.11.19",
     "exceljs": "^4.4.0",
     "fs-extra": "^11.3.3",
-    "got": "^14.6.6",
+    "got": "^14.6.6 || ^16.3.1",
     "js2xmlparser": "^5.0.0",
     "ldapjs": "^3.0.7",
     "mssql": "^12.2.0",
@@ -61,7 +61,7 @@
     "pino": "^10.4.0",
     "pino-abstract-transport": "^3.0.0",
     "pino-http": "^11.0.0",
-    "pino-opentelemetry-transport": "^4.0.2",
+    "pino-opentelemetry-transport": "^4.0.2 || ^5.0.0",
     "pino-pretty": "^13.1.3",
     "pino-roll": "^4.0.0",
     "prompt": "^1.3.0",
@@ -70,27 +70,27 @@
   },
   "devDependencies": {
     "@azure/identity": "^4.14.1",
-    "@azure/msal-node": "^3.8.10",
+    "@azure/msal-node": "^7.2.4",
     "@azure/storage-blob": "^12.34.0",
     "@types/node": "^24.19.4",
     "dayjs": "^1.11.23",
     "exceljs": "^4.4.0",
     "fs-extra": "^11.4.1",
-    "got": "^14.6.6",
+    "got": "^16.3.1",
     "js2xmlparser": "^5.0.0",
     "ldapjs": "^3.0.7",
     "mssql": "^12.8.4",
-    "mysql2": "^3.26.1",
+    "mysql2": "^3.26.6",
     "objects-to-csv": "^3.0.0",
     "pino": "^10.4.0",
     "pino-abstract-transport": "^3.0.0",
     "pino-http": "^11.0.0",
-    "pino-opentelemetry-transport": "^4.0.2",
+    "pino-opentelemetry-transport": "^5.0.0",
     "pino-pretty": "^13.2.0",
     "pino-roll": "^4.0.0",
     "prompt": "^1.3.0",
     "semver": "^7.8.6",
-    "tar": "^8.1.5",
+    "tar": "^8.1.7",
     "tough-cookie": "^6.1.0"
   },
   "peerDependenciesMeta": {
@@ -148,7 +148,11 @@
   },
   "resolutions": {
     "exceljs/uuid": "^14.0.3",
-    "@azure/msal-node/uuid": "^14.0.3"
+    "glob": "^14.0.6"
+  },
+  "//": {
+    "resolutions.exceljs/uuid": "exceljs 4.4.0 (latest) still asks for uuid 8; resolved to patched uuid 14.",
+    "resolutions.glob": "exceljs (archiver/unzipper) still asks for glob 7; patched 14.0.6 fixes GHSA-c6wh-w8c3-cv3g (they only use glob.sync/hasMagic)."
   },
   "dependencies": {
     "zod": "^4.6.7"
