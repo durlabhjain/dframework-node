@@ -60,12 +60,13 @@ try {
         assert.equal(typeof adapters.request.Axios, 'function');
         assert.equal(typeof adapters.search.Elastic, 'function');
         const requests = [];
-        const adapter = new adapters.request.Got((options) => {
-            requests.push(options);
+        const adapter = new adapters.request.Got((url, options) => {
+            requests.push({ url, ...options });
             return { json: async () => ({ ok: true }) };
         });
         assert.deepEqual(await adapter.getJson({ url: 'https://fixture.invalid' }), { ok: true });
         assert.equal(requests[0].http2, true, 'supported Node defaults to HTTP/2');
+        assert.equal(requests[0].url, 'https://fixture.invalid', 'url is passed positionally');
         await adapter.getJson({ url: 'https://fixture.invalid', http2: false });
         assert.equal(requests[1].http2, false, 'explicit HTTP/2 override is preserved');
         console.log('Packed adapters and lightweight subpaths import without optional peers.');
