@@ -36,3 +36,23 @@ test('xlsx date and dateTime cells drop milliseconds; other values are unchanged
         fs.rmSync(path.dirname(filePath), { recursive: true, force: true });
     }
 });
+
+// The export transform writes '' for a null date; shifting '' to the user's timezone made an
+// Invalid Date, saved as <v>NaN</v>, and Excel reported the whole workbook as corrupt (#78169).
+test('xlsx empty-string date cells stay blank, localized or not', async () => {
+    const filePath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'xlsx-empty-date-')), 'out.xlsx');
+    const columns = {
+        LastRunOn: { title: 'Last Run', valueType: 'dateTime', localize: true },
+        StartDate: { title: 'Start Date', valueType: 'date' }
+    };
+    try {
+        await toExcel({ title: 'Dates', rows: [{ LastRunOn: '', StartDate: '' }], columns, filePath, exportColumns: true, userTimezone: 'Asia/Kolkata' });
+        const workbook = new ExcelJS.Workbook();
+        await workbook.xlsx.readFile(filePath);
+        const sheet = workbook.worksheets[0];
+        assert.equal(sheet.getCell('A2').value, null);
+        assert.equal(sheet.getCell('B2').value, null);
+    } finally {
+        fs.rmSync(path.dirname(filePath), { recursive: true, force: true });
+    }
+});
